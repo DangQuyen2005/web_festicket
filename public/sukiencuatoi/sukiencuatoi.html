@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sự kiện của tôi - FESTICKET</title>
+  <link rel="stylesheet" href="/shared/styles.css">
+  <style>
+    .my-ev-card {
+      display: grid;
+      grid-template-columns: 180px 1fr auto;
+      gap: 18px;
+      align-items: center;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .my-ev-thumb {
+      width: 180px;
+      height: 105px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0b1016;
+    }
+    .my-ev-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    @media (max-width: 760px) {
+      .my-ev-card {
+        grid-template-columns: 1fr;
+      }
+      .my-ev-thumb {
+        width: 100%;
+        height: 160px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-header"></div>
+
+  <main class="container" style="padding-top:24px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+      <div>
+        <h1 style="margin:0 0 6px;font-size:26px;">Sự kiện của tôi (Nhà tổ chức)</h1>
+        <p style="margin:0;color:var(--text-muted);font-size:14px;">Quản lý danh sách chương trình bạn đã tạo, theo dõi trạng thái duyệt và số lượng vé đã bán.</p>
+      </div>
+      <a href="/taochuongtrinh/taochuongtrinh.html" class="btn btn-primary">+ Tạo sự kiện mới</a>
+    </div>
+
+    <div id="org-login-gate" class="card" style="display:none;margin-top:24px;text-align:center;padding:40px;">
+      <p style="margin-top:0;">Vui lòng đăng nhập để xem các sự kiện của bạn.</p>
+      <button type="button" class="btn btn-primary" onclick="window.Festicket.openAuthModal('login')">Đăng nhập</button>
+    </div>
+
+    <div id="org-section" style="display:none;margin-top:20px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;" id="org-status-tabs">
+          <button class="ft-cat-pill active" data-status="all">Tất cả</button>
+          <button class="ft-cat-pill" data-status="upcoming">Sắp tới</button>
+          <button class="ft-cat-pill" data-status="ChoDuyet">Chờ duyệt</button>
+          <button class="ft-cat-pill" data-status="DangBan">Đang bán</button>
+          <button class="ft-cat-pill" data-status="past">Đã qua</button>
+          <button class="ft-cat-pill" data-status="Nhap">Nháp</button>
+        </div>
+
+        <div style="display:flex;gap:8px;">
+          <input type="text" id="org-search-input" class="form-control" placeholder="Tìm theo tên sự kiện..." style="width:240px;">
+          <button type="button" id="org-search-btn" class="btn btn-secondary">Tìm</button>
+        </div>
+      </div>
+
+      <div id="org-events-list"></div>
+      <div id="org-events-empty" class="card" style="display:none;text-align:center;padding:40px;color:var(--text-muted);">
+        Không có sự kiện nào trong mục này.
+      </div>
+    </div>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="/shared/header.js"></script>
+  <script>
+    let orgStatus = 'all';
+
+    function evStatusBadge(status) {
+      const map = {
+        DangBan: ['Đang bán', 'badge-success'],
+        ChoDuyet: ['Chờ duyệt', 'badge-warning'],
+        Nhap: ['Nháp', 'badge-muted'],
+        KetThuc: ['Đã kết thúc', 'badge-info']
+      };
+      const [label, cls] = map[status] || [status, 'badge-muted'];
+      return `<span class="badge ${cls}">${label}</span>`;
+    }
+
+    async function loadMyEvents() {
+      const user = window.Festicket.getCurrentUser();
+      if (!user) {
+        document.getElementById('org-login-gate').style.display = 'block';
+        document.getElementById('org-section').style.display = 'none';
+        return;
+      }
+      document.getElementById('org-login-gate').style.display = 'none';
+      document.getElementById('org-section').style.display = 'block';
+
+      const q = document.getElementById('org-search-input').value.trim();
+      const qs = new URLSearchParams({
+        userId: user.id,
+        status: orgStatus
+      });
+      if (q) qs.set('query', q);
+
+      const res = await fetch('/api/organizer/my-events?' + qs.toString());
+      const events = await res.json();
+
+      const listEl = document.getElementById('org-events-list');
+      const emptyEl = document.getElementById('org-events-empty');
+      listEl.innerHTML = '';
+
+      if (!Array.isArray(events) || events.length === 0) {
+        emptyEl.style.display = 'block';
+        return;
+      }
+      emptyEl.style.display = 'none';
+
+      events.forEach((ev) => {
+        const card = document.createElement('div');
+        card.className = 'my-ev-card';
+        card.innerHTML = `
+          <div class="my-ev-thumb">
+            <img src="${window.Festicket.escapeHtml(ev.Poster || '/trangchu/images/event-1.svg')}" alt="">
+          </div>
+          <div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+              <strong style="font-size:16.5px;">${window.Festicket.escapeHtml(ev.TenChuongTrinh)}</strong>
+              ${evStatusBadge(ev.TrangThai)}
+            </div>
+            <div style="font-size:13px;color:var(--text-muted);display:flex;flex-direction:column;gap:3px;">
+              <span>📅 ${window.Festicket.formatDateTime(ev.NgayGioBatDau)} • 📍 ${window.Festicket.escapeHtml(ev.DiaDiem)}</span>
+              <span>🎟️ Đã bán: <strong style="color:var(--primary);">${ev.VeDaBan}</strong> / ${ev.TongVe} vé</span>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="/chuongtrinh/chuongtrinh.html?id=${ev.MaChuongTrinh}" class="btn btn-secondary btn-sm">Xem trang</a>
+            <button type="button" class="btn btn-danger btn-sm delete-ev-btn" data-id="${ev.MaChuongTrinh}">Xóa sự kiện</button>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    document.getElementById('org-status-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.ft-cat-pill');
+      if (!btn) return;
+      document.querySelectorAll('#org-status-tabs .ft-cat-pill').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      orgStatus = btn.dataset.status;
+      loadMyEvents();
+    });
+
+    document.getElementById('org-search-btn').addEventListener('click', loadMyEvents);
+    document.getElementById('org-search-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') loadMyEvents();
+    });
+
+    document.getElementById('org-events-list').addEventListener('click', async (e) => {
+      const btn = e.target.closest('.delete-ev-btn');
+      if (!btn) return;
+      if (!confirm('Bạn có chắc chắn muốn xóa sự kiện này?')) return;
+
+      const res = await fetch(`/api/organizer/events/${btn.dataset.id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.message || 'Không thể xóa sự kiện.');
+        return;
+      }
+      alert('Đã xóa sự kiện thành công!');
+      loadMyEvents();
+    });
+
+    document.addEventListener('DOMContentLoaded', loadMyEvents);
+  </script>
+</body>
+</html>

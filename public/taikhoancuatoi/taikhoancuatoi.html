@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tài khoản của tôi - FESTICKET</title>
+  <link rel="stylesheet" href="/shared/styles.css">
+</head>
+<body>
+  <div id="app-header"></div>
+
+  <main class="container" style="padding-top:28px;max-width:720px;">
+    <h1 style="margin:0 0 6px;font-size:26px;">Hồ sơ cá nhân</h1>
+    <p style="margin:0 0 22px;color:var(--text-muted);font-size:14px;">Quản lý thông tin tài khoản người mua vé của bạn.</p>
+
+    <div id="auth-warning" class="card" style="display:none;text-align:center;padding:42px;">
+      <p style="margin-top:0;font-size:16px;">Vui lòng đăng nhập để xem thông tin tài khoản.</p>
+      <button type="button" class="btn btn-primary" onclick="window.Festicket.openAuthModal('login')">Đăng nhập</button>
+    </div>
+
+    <form id="profile-form" class="card" style="display:none;">
+      <div class="form-group">
+        <label>Email đăng ký (không thể thay đổi)</label>
+        <input type="email" id="p-email" class="form-control" disabled>
+      </div>
+      <div class="form-group">
+        <label>Họ và tên</label>
+        <input type="text" id="p-name" class="form-control" required>
+      </div>
+      <div class="form-group">
+        <label>Số điện thoại (tự động gắn tiền tố +84)</label>
+        <input type="text" id="p-phone" class="form-control" placeholder="0901234567 hoặc +84901234567">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div class="form-group">
+          <label>Ngày sinh</label>
+          <input type="date" id="p-dob" class="form-control">
+        </div>
+        <div class="form-group">
+          <label>Giới tính</label>
+          <select id="p-gender" class="form-control">
+            <option value="">-- Chọn --</option>
+            <option value="Nam">Nam</option>
+            <option value="Nữ">Nữ</option>
+            <option value="Khác">Khác</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;margin-top:8px;">
+        <button type="submit" class="btn btn-primary">Hoàn thành</button>
+      </div>
+    </form>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="/shared/header.js"></script>
+  <script>
+    async function loadProfile() {
+      const current = window.Festicket.getCurrentUser();
+      const warning = document.getElementById('auth-warning');
+      const form = document.getElementById('profile-form');
+
+      if (!current || !current.id) {
+        warning.style.display = 'block';
+        form.style.display = 'none';
+        return;
+      }
+
+      const res = await fetch(`/api/users/${current.id}`);
+      if (!res.ok) {
+        warning.style.display = 'block';
+        form.style.display = 'none';
+        return;
+      }
+      const data = await res.json();
+      const u = data.user;
+
+      warning.style.display = 'none';
+      form.style.display = 'block';
+
+      document.getElementById('p-email').value = u.Email || '';
+      document.getElementById('p-name').value = u.HoTen || '';
+      document.getElementById('p-phone').value = u.SoDienThoai || '';
+      document.getElementById('p-dob').value = u.NgaySinh || '';
+      document.getElementById('p-gender').value = u.GioiTinh || '';
+    }
+
+    document.getElementById('profile-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const current = window.Festicket.getCurrentUser();
+      if (!current) return;
+
+      let phone = document.getElementById('p-phone').value.trim();
+      if (phone && !phone.startsWith('+84')) {
+        phone = '+84' + phone.replace(/^0+/, '');
+      }
+
+      const payload = {
+        hoTen: document.getElementById('p-name').value.trim(),
+        soDienThoai: phone,
+        ngaySinh: document.getElementById('p-dob').value,
+        gioiTinh: document.getElementById('p-gender').value
+      };
+
+      const res = await fetch(`/api/users/${current.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.message || 'Cập nhật thất bại.');
+        return;
+      }
+
+      window.Festicket.setCurrentUser(data.user);
+      document.getElementById('p-phone').value = data.user.soDienThoai || '';
+      alert('Cập nhật thông tin tài khoản thành công!');
+      window.location.reload();
+    });
+
+    document.addEventListener('DOMContentLoaded', loadProfile);
+  </script>
+</body>
+</html>

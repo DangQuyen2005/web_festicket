@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thanh toán đơn hàng - FESTICKET</title>
+  <link rel="stylesheet" href="/shared/styles.css">
+  <style>
+    .checkout-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 24px;
+      margin-top: 24px;
+      align-items: start;
+    }
+    .countdown-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .pm-option {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border);
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .pm-option.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .vietqr-box {
+      margin-top: 16px;
+      padding: 18px;
+      border-radius: 14px;
+      background: #ffffff;
+      color: #0f172a;
+      display: none;
+      gap: 18px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .vietqr-box.show {
+      display: flex;
+    }
+    @media (max-width: 860px) {
+      .checkout-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-header"></div>
+
+  <main class="container">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px;flex-wrap:wrap;gap:12px;">
+      <button type="button" id="cancel-exit-btn" class="btn btn-secondary btn-sm">&larr; Hủy &amp; Quay lại</button>
+      <div class="countdown-pill">⏳ Thời gian giữ chỗ còn lại: <span id="countdown-timer">15:00</span></div>
+    </div>
+
+    <div class="checkout-grid">
+      <div class="card">
+        <h1 style="margin:0 0 6px;font-size:22px;">Chọn phương thức thanh toán</h1>
+        <p style="margin:0 0 18px;color:var(--text-muted);font-size:14px;">Mã đơn hàng: <strong id="order-code-label" style="color:#fff;">Đang khởi tạo...</strong></p>
+
+        <div id="pm-list"></div>
+
+        <div id="vietqr-panel" class="vietqr-box">
+          <img id="vietqr-img" src="" alt="VietQR" style="width:165px;height:165px;border-radius:10px;border:1px solid #cbd5e1;">
+          <div style="flex:1;min-width:220px;">
+            <div style="font-weight:800;font-size:16px;color:#059669;margin-bottom:6px;">Thông tin chuyển khoản VietQR</div>
+            <div style="font-size:13.5px;line-height:1.7;">
+              <div><strong>Ngân hàng:</strong> MB Bank (Quân Đội)</div>
+              <div><strong>Số tài khoản:</strong> 8888 6688 9999</div>
+              <div><strong>Chủ tài khoản:</strong> CONG TY FESTICKET VN</div>
+              <div><strong>Số tiền:</strong> <span id="qr-amount" style="color:#dc2626;font-weight:800;"></span></div>
+              <div><strong>Nội dung CK:</strong> <span id="qr-content" style="font-weight:800;color:#1d4ed8;"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="card">
+        <h2 style="margin:0 0 12px;font-size:18px;">Chi tiết đơn hàng</h2>
+        <div id="order-event-info" style="font-size:13.5px;color:var(--text-soft);margin-bottom:14px;"></div>
+        <div id="order-ticket-lines" style="border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:12px 0;margin-bottom:14px;"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+          <span>Tổng thanh toán:</span>
+          <strong id="order-total" style="font-size:22px;color:var(--primary);">0 đ</strong>
+        </div>
+        <button type="button" id="confirm-pay-btn" class="btn btn-primary" style="width:100%;padding:12px;">Xác nhận thanh toán</button>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Cancel Confirmation Modal (CN-11) -->
+  <div id="cancel-modal" class="ft-modal-backdrop">
+    <div class="ft-modal">
+      <div class="ft-modal-header">
+        <h3 style="margin:0;font-size:17px;">Xác nhận thoát giao dịch</h3>
+        <button type="button" class="ft-modal-close" id="cancel-modal-close">&times;</button>
+      </div>
+      <div class="ft-modal-body">
+        <p style="margin-top:0;color:var(--text-soft);">Nếu bạn rời khỏi trang thanh toán, đơn hàng giữ chỗ sẽ bị hủy. Bạn có chắc chắn muốn hủy đơn hàng này?</p>
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px;">
+          <button type="button" class="btn btn-secondary" id="keep-paying-btn">Tiếp tục thanh toán</button>
+          <button type="button" class="btn btn-danger" id="confirm-cancel-btn">Đồng ý hủy đơn</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-footer"></div>
+
+  <script src="/shared/header.js"></script>
+  <script>
+    let currentOrder = null;
+    let cartData = null;
+    let selectedPmId = null;
+    let methods = [];
+    let timerInterval = null;
+    let secondsRemaining = 15 * 60;
+
+    function startCountdown() {
+      const el = document.getElementById('countdown-timer');
+      timerInterval = setInterval(async () => {
+        secondsRemaining--;
+        if (secondsRemaining <= 0) {
+          clearInterval(timerInterval);
+          el.textContent = '00:00';
+          if (currentOrder) {
+            await fetch(`/api/orders/${currentOrder.orderId}/status`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ status: 'Huy' })
+            });
+          }
+          alert('Hết thời gian giữ chỗ! Vui lòng đặt lại vé.');
+          sessionStorage.removeItem('festicket_cart');
+          window.location.href = '/trangchu/trangchu1.html';
+          return;
+        }
+        const m = String(Math.floor(secondsRemaining / 60)).padStart(2, '0');
+        const s = String(secondsRemaining % 60).padStart(2, '0');
+        el.textContent = `${m}:${s}`;
+      }, 1000);
+    }
+
+    function updateVietQRPanel() {
+      const panel = document.getElementById('vietqr-panel');
+      const pm = methods.find((m) => m.MaPhuongThuc === selectedPmId);
+      if (pm && pm.Code === 'vietqr' && currentOrder) {
+        panel.classList.add('show');
+        document.getElementById('qr-amount').textContent = window.Festicket.formatCurrency(currentOrder.tongTien);
+        document.getElementById('qr-content').textContent = currentOrder.maDonHangCode;
+        // Generate an SVG QR placeholder / VietQR card inline
+        const svgQr = `data:image/svg+xml;utf8,` + encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="165" height="165" viewBox="0 0 165 165">
+            <rect width="165" height="165" fill="#ffffff"/>
+            <rect x="12" y="12" width="42" height="42" fill="none" stroke="#0f172a" stroke-width="6"/>
+            <rect x="24" y="24" width="18" height="18" fill="#0f172a"/>
+            <rect x="111" y="12" width="42" height="42" fill="none" stroke="#0f172a" stroke-width="6"/>
+            <rect x="123" y="24" width="18" height="18" fill="#0f172a"/>
+            <rect x="12" y="111" width="42" height="42" fill="none" stroke="#0f172a" stroke-width="6"/>
+            <rect x="24" y="123" width="18" height="18" fill="#0f172a"/>
+            <rect x="68" y="20" width="12" height="12" fill="#0f172a"/>
+            <rect x="86" y="34" width="14" height="14" fill="#0f172a"/>
+            <rect x="68" y="68" width="28" height="28" rx="4" fill="#16a34a"/>
+            <text x="82" y="86" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">QR</text>
+            <rect x="22" y="72" width="24" height="12" fill="#0f172a"/>
+            <rect x="114" y="74" width="32" height="12" fill="#0f172a"/>
+            <rect x="74" y="114" width="24" height="24" fill="#0f172a"/>
+            <rect x="114" y="114" width="34" height="34" fill="#0f172a"/>
+            <text x="82" y="158" text-anchor="middle" font-size="9" font-family="monospace" fill="#334155">${currentOrder.maDonHangCode}</text>
+          </svg>`
+        );
+        document.getElementById('vietqr-img').src = svgQr;
+      } else {
+        panel.classList.remove('show');
+      }
+    }
+
+    async function initCheckout() {
+      const user = window.Festicket.getCurrentUser();
+      const rawCart = sessionStorage.getItem('festicket_cart');
+      if (!user || !rawCart) {
+        alert('Chưa có thông tin vé hoặc phiên đăng nhập. Đang quay lại trang chủ.');
+        window.location.href = '/trangchu/trangchu1.html';
+        return;
+      }
+
+      cartData = JSON.parse(rawCart);
+      startCountdown();
+
+      // Render summary from cart
+      document.getElementById('order-event-info').innerHTML = `
+        <div style="font-weight:700;color:#fff;margin-bottom:4px;">${window.Festicket.escapeHtml(cartData.event.TenChuongTrinh)}</div>
+        <div>📅 ${window.Festicket.formatDateTime(cartData.event.NgayGioBatDau)}</div>
+        <div>📍 ${window.Festicket.escapeHtml(cartData.event.DiaDiem)}</div>
+      `;
+      document.getElementById('order-ticket-lines').innerHTML = cartData.selectedTickets.map((t) => `
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:13.5px;">
+          <span>${window.Festicket.escapeHtml(t.tenLoaiCho)} x <strong>${t.soLuong}</strong></span>
+          <span>${window.Festicket.formatCurrency(t.donGia * t.soLuong)}</span>
+        </div>
+      `).join('');
+      document.getElementById('order-total').textContent = window.Festicket.formatCurrency(cartData.grandTotal);
+
+      // Load payment methods & initialize order
+      const [pmRes, ordRes] = await Promise.all([
+        fetch('/api/payment/methods'),
+        fetch('/api/order/initialize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_id: user.id,
+            selectedTickets: cartData.selectedTickets,
+            grandTotal: cartData.grandTotal
+          })
+        })
+      ]);
+
+      methods = await pmRes.json();
+      const ordData = await ordRes.json();
+      if (!ordRes.ok) {
+        alert(ordData.message || 'Không thể khởi tạo đơn hàng.');
+        window.location.href = `/chonve/chonve.html?id=${cartData.event.MaChuongTrinh}`;
+        return;
+      }
+
+      currentOrder = ordData;
+      document.getElementById('order-code-label').textContent = ordData.maDonHangCode;
+
+      const pmList = document.getElementById('pm-list');
+      pmList.innerHTML = '';
+      methods.forEach((m) => {
+        const label = document.createElement('label');
+        label.className = 'pm-option';
+        label.innerHTML = `
+          <input type="radio" name="paymentMethod" value="${m.MaPhuongThuc}">
+          <div>
+            <div style="font-weight:700;font-size:15px;">${window.Festicket.escapeHtml(m.TenPhuongThuc)}</div>
+            <div style="font-size:12.5px;color:var(--text-muted);">${window.Festicket.escapeHtml(m.MoTa || '')}</div>
+          </div>
+        `;
+        label.addEventListener('click', () => {
+          document.querySelectorAll('.pm-option').forEach((el) => el.classList.remove('selected'));
+          label.classList.add('selected');
+          selectedPmId = m.MaPhuongThuc;
+          updateVietQRPanel();
+        });
+        pmList.appendChild(label);
+      });
+    }
+
+    document.getElementById('confirm-pay-btn').addEventListener('click', async () => {
+      if (!selectedPmId) {
+        alert('Vui lòng chọn một phương thức thanh toán.');
+        return;
+      }
+      if (!currentOrder) return;
+
+      const res = await fetch('/api/payment/record', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderId: currentOrder.orderId,
+          paymentMethodId: selectedPmId,
+          amount: currentOrder.tongTien
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.message || 'Lỗi ghi nhận thanh toán.');
+        return;
+      }
+
+      clearInterval(timerInterval);
+      sessionStorage.removeItem('festicket_cart');
+      alert(`Yêu cầu thanh toán đơn ${currentOrder.maDonHangCode} đã được ghi nhận và đang chờ Admin duyệt!`);
+      window.location.href = '/vecuatoi/vecuatoi.html';
+    });
+
+    // CN-11: Cancel modal
+    const cancelModal = document.getElementById('cancel-modal');
+    document.getElementById('cancel-exit-btn').addEventListener('click', () => cancelModal.classList.add('open'));
+    document.getElementById('cancel-modal-close').addEventListener('click', () => cancelModal.classList.remove('open'));
+    document.getElementById('keep-paying-btn').addEventListener('click', () => cancelModal.classList.remove('open'));
+    document.getElementById('confirm-cancel-btn').addEventListener('click', async () => {
+      clearInterval(timerInterval);
+      if (currentOrder) {
+        await fetch(`/api/orders/${currentOrder.orderId}/status`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'Huy' })
+        });
+      }
+      sessionStorage.removeItem('festicket_cart');
+      const targetId = cartData?.event?.MaChuongTrinh;
+      window.location.href = targetId ? `/chonve/chonve.html?id=${targetId}` : '/trangchu/trangchu1.html';
+    });
+
+    document.addEventListener('DOMContentLoaded', initCheckout);
+  </script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="78%" cy="30%" r="55%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#g)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <circle cx="960" cy="180" r="210" fill="none" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="2"/>
+  <circle cx="960" cy="180" r="145" fill="none" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="2"/>
+  <circle cx="150" cy="540" r="180" fill="#38bdf8" fill-opacity="0.08"/>
+  <rect x="72" y="96" width="330" height="42" rx="21" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.28)"/>
+  <text x="94" y="123" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#38bdf8" letter-spacing="1.5">HỘI THẢO & CÔNG NGHỆ</text>
+  <text x="72" y="295" font-family="Segoe UI, Arial, sans-serif" font-size="56" font-weight="800" fill="#ffffff">VIETNAM AI & TECH SUMMIT</text>
+  <text x="72" y="365" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="500" fill="rgba(255,255,255,0.85)">GEM Center • Quận 1, TP.HCM</text>
+  <rect x="72" y="430" width="210" height="54" rx="12" fill="#38bdf8"/>
+  <text x="177" y="464" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="800" fill="#0f172a">FESTICKET LIVE</text>
+</svg>

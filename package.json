@@ -1,0 +1,16 @@
+{
+  "name": "festicket",
+  "version": "1.0.0",
+  "description": "FESTICKET - Hệ thống Đặt vé sự kiện và Quản lý chương trình trực tuyến",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "express": "^4.21.1",
+    "nodemailer": "^6.9.15",
+    "qrcode": "^1.5.4"
+  }
+}

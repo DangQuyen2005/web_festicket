@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tạo chương trình sự kiện - FESTICKET</title>
+  <link rel="stylesheet" href="/shared/styles.css">
+  <style>
+    .step-indicator {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 22px 0;
+    }
+    .step-pill {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-align: center;
+      cursor: pointer;
+    }
+    .step-pill.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .img-preview {
+      margin-top: 8px;
+      border-radius: 10px;
+      border: 1px dashed var(--border-strong);
+      height: 160px;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: var(--bg-surface);
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+    .img-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .tier-builder-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-header"></div>
+
+  <main class="container" style="padding-top:24px;max-width:860px;">
+    <h1 style="margin:0 0 6px;font-size:26px;">Tạo chương trình sự kiện mới</h1>
+    <p style="margin:0;color:var(--text-muted);font-size:14px;">Hoàn tất thông tin sự kiện, hình ảnh và các hạng vé để gửi lên hệ thống.</p>
+
+    <div id="login-gate" class="card" style="display:none;margin-top:22px;text-align:center;padding:40px;">
+      <p style="margin-top:0;">Vui lòng đăng nhập để tạo và quản lý sự kiện của bạn.</p>
+      <button type="button" class="btn btn-primary" onclick="window.Festicket.openAuthModal('login')">Đăng nhập</button>
+    </div>
+
+    <div id="creator-wrap" style="display:none;">
+      <div class="step-indicator">
+        <div class="step-pill active" data-step="1">1. Thông tin sự kiện</div>
+        <div class="step-pill" data-step="2">2. Hình ảnh &amp; Đơn vị tổ chức</div>
+        <div class="step-pill" data-step="3">3. Thiết lập hạng vé</div>
+      </div>
+
+      <form id="create-event-form" class="card">
+        <!-- Step 1 -->
+        <div class="step-pane" id="step-1">
+          <div class="form-group">
+            <label>Tên chương trình *</label>
+            <input type="text" id="ev-name" class="form-control" placeholder="VD: Đêm Nhạc Acoustic Mùa Đông" required>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+            <div class="form-group">
+              <label>Slug đường dẫn (tùy chọn)</label>
+              <input type="text" id="ev-slug" class="form-control" placeholder="dem-nhac-acoustic-mua-dong">
+            </div>
+            <div class="form-group">
+              <label>Danh mục *</label>
+              <select id="ev-cat" class="form-control"></select>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+            <div class="form-group">
+              <label>Ngày giờ bắt đầu *</label>
+              <input type="datetime-local" id="ev-start" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label>Ngày giờ kết thúc</label>
+              <input type="datetime-local" id="ev-end" class="form-control">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Địa điểm tổ chức *</label>
+            <input type="text" id="ev-location" class="form-control" placeholder="VD: Nhà hát Thành phố, Quận 1, TP.HCM" required>
+          </div>
+          <div class="form-group">
+            <label>Mô tả chi tiết</label>
+            <textarea id="ev-desc" class="form-control" rows="4" placeholder="Giới thiệu nội dung chương trình, nghệ sĩ tham gia..."></textarea>
+          </div>
+          <div style="display:flex;justify-content:flex-end;">
+            <button type="button" class="btn btn-primary" onclick="goStep(2)">Tiếp theo &rarr;</button>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="step-pane" id="step-2" style="display:none;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+            <div class="form-group">
+              <label>Ảnh Poster sự kiện</label>
+              <input type="file" id="ev-poster-file" class="form-control" accept="image/*">
+              <div class="img-preview" id="poster-preview">Chưa chọn ảnh Poster (dùng ảnh mặc định nếu bỏ trống)</div>
+            </div>
+            <div class="form-group">
+              <label>Ảnh bìa (Cover)</label>
+              <input type="file" id="ev-cover-file" class="form-control" accept="image/*">
+              <div class="img-preview" id="cover-preview">Chưa chọn ảnh bìa</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Tên Đơn vị tổ chức</label>
+            <input type="text" id="ev-org" class="form-control" placeholder="VD: Saigon Vibe Production">
+          </div>
+          <div class="form-group">
+            <label>Giới thiệu Đơn vị tổ chức</label>
+            <textarea id="ev-org-desc" class="form-control" rows="3" placeholder="Thông tin giới thiệu ban tổ chức..."></textarea>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;">
+            <button type="button" class="btn btn-secondary" onclick="goStep(1)">&larr; Quay lại</button>
+            <button type="button" class="btn btn-primary" onclick="goStep(3)">Tiếp theo &rarr;</button>
+          </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="step-pane" id="step-3" style="display:none;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h3 style="margin:0;font-size:17px;">Danh sách loại vé</h3>
+            <button type="button" id="add-tier-btn" class="btn btn-secondary btn-sm">+ Thêm hạng vé</button>
+          </div>
+          <div id="tiers-builder"></div>
+
+          <div style="display:flex;justify-content:space-between;margin-top:18px;">
+            <button type="button" class="btn btn-secondary" onclick="goStep(2)">&larr; Quay lại</button>
+            <button type="submit" class="btn btn-primary">Hoàn tất &amp; Tạo chương trình</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="/shared/header.js"></script>
+  <script>
+    let posterBase64 = '';
+    let anhBiaBase64 = '';
+    let tierSeq = 0;
+
+    function goStep(step) {
+      document.querySelectorAll('.step-pane').forEach((el) => (el.style.display = 'none'));
+      document.getElementById(`step-${step}`).style.display = 'block';
+      document.querySelectorAll('.step-pill').forEach((el) => {
+        el.classList.toggle('active', Number(el.dataset.step) === step);
+      });
+    }
+
+    function addTierRow(defaults = {}) {
+      tierSeq++;
+      const container = document.getElementById('tiers-builder');
+      const div = document.createElement('div');
+      div.className = 'tier-builder-card';
+      div.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <strong>Hạng vé #${tierSeq}</strong>
+          <button type="button" class="btn btn-danger btn-sm remove-tier-btn">Xóa</button>
+        </div>
+        <div style="display:grid;grid-template-columns:2fr 1fr 1fr 80px;gap:10px;">
+          <div class="form-group" style="margin:0;">
+            <label>Tên loại vé *</label>
+            <input type="text" class="form-control t-name" value="${window.Festicket.escapeHtml(defaults.ten || 'Vé Tiêu Chuẩn')}" required>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label>Giá vé (VNĐ) *</label>
+            <input type="number" class="form-control t-price" min="0" value="${defaults.gia ?? 450000}" required>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label>Số lượng *</label>
+            <input type="number" class="form-control t-qty" min="1" value="${defaults.sl ?? 150}" required>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label>Màu sắc</label>
+            <input type="color" class="form-control t-color" value="${defaults.mau || '#2DC275'}" style="height:40px;padding:4px;">
+          </div>
+        </div>
+        <div class="form-group" style="margin:10px 0 0;">
+          <label>Mô tả quyền lợi vé</label>
+          <input type="text" class="form-control t-desc" value="${window.Festicket.escapeHtml(defaults.moTa || 'Vé tham dự sự kiện')}" placeholder="Quyền lợi đi kèm...">
+        </div>
+      `;
+      div.querySelector('.remove-tier-btn').addEventListener('click', () => {
+        if (document.querySelectorAll('.tier-builder-card').length <= 1) {
+          alert('Cần ít nhất 1 hạng vé cho sự kiện.');
+          return;
+        }
+        div.remove();
+      });
+      container.appendChild(div);
+    }
+
+    function handleFileToBase64(inputId, previewId, onLoad) {
+      document.getElementById(inputId).addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          onLoad(reader.result);
+          document.getElementById(previewId).innerHTML = `<img src="${reader.result}" alt="Preview">`;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function initPage() {
+      const user = window.Festicket.getCurrentUser();
+      if (!user) {
+        document.getElementById('login-gate').style.display = 'block';
+        return;
+      }
+      document.getElementById('creator-wrap').style.display = 'block';
+
+      const res = await fetch('/api/categories');
+      const cats = await res.json();
+      const sel = document.getElementById('ev-cat');
+      cats.forEach((c) => {
+        const opt = document.createElement('option');
+        opt.value = c.MaLoai;
+        opt.textContent = c.TenLoai;
+        sel.appendChild(opt);
+      });
+
+      document.querySelectorAll('.step-pill').forEach((pill) => {
+        pill.addEventListener('click', () => goStep(Number(pill.dataset.step)));
+      });
+
+      addTierRow({ ten: 'Vé Phổ Thông', gia: 450000, sl: 200, mau: '#2DC275', moTa: 'Vé khu vực tiêu chuẩn' });
+      addTierRow({ ten: 'Vé VIP', gia: 1200000, sl: 50, mau: '#F59E0B', moTa: 'Khu vực gần sân khấu kèm quà tặng' });
+
+      document.getElementById('add-tier-btn').addEventListener('click', () => addTierRow());
+
+      handleFileToBase64('ev-poster-file', 'poster-preview', (b64) => (posterBase64 = b64));
+      handleFileToBase64('ev-cover-file', 'cover-preview', (b64) => (anhBiaBase64 = b64));
+    }
+
+    document.getElementById('create-event-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const user = window.Festicket.getCurrentUser();
+      if (!user) return;
+
+      const tenChuongTrinh = document.getElementById('ev-name').value.trim();
+      const ngayRaw = document.getElementById('ev-start').value;
+      const diaDiem = document.getElementById('ev-location').value.trim();
+      if (!tenChuongTrinh || !ngayRaw || !diaDiem) {
+        alert('Vui lòng điền đầy đủ Tên chương trình, Ngày giờ bắt đầu và Địa điểm ở Bước 1.');
+        goStep(1);
+        return;
+      }
+
+      const tickets = [];
+      document.querySelectorAll('.tier-builder-card').forEach((card) => {
+        tickets.push({
+          tenLoaiCho: card.querySelector('.t-name').value.trim(),
+          giaVe: Number(card.querySelector('.t-price').value),
+          soLuongCho: Number(card.querySelector('.t-qty').value),
+          mauSac: card.querySelector('.t-color').value,
+          moTa: card.querySelector('.t-desc').value.trim()
+        });
+      });
+
+      const payload = {
+        tenChuongTrinh,
+        slug: document.getElementById('ev-slug').value.trim(),
+        maLoai: Number(document.getElementById('ev-cat').value),
+        ngayGioBatDau: ngayRaw.replace('T', ' ') + ':00',
+        ngayGioKetThuc: document.getElementById('ev-end').value ? document.getElementById('ev-end').value.replace('T', ' ') + ':00' : '',
+        diaDiem,
+        moTa: document.getElementById('ev-desc').value.trim(),
+        donViToChuc: document.getElementById('ev-org').value.trim() || user.hoTen,
+        moTaDonViToChuc: document.getElementById('ev-org-desc').value.trim(),
+        posterBase64,
+        anhBiaBase64,
+        nguoiTaoChuongTrinhID: user.id,
+        trangThai: 'ChoDuyet',
+        tickets
+      };
+
+      const res = await fetch('/api/admin/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.message || 'Tạo sự kiện thất bại.');
+        return;
+      }
+      alert('Tạo sự kiện thành công! Sự kiện đang ở trạng thái Chờ duyệt (ChoDuyet).');
+      window.location.href = '/sukiencuatoi/sukiencuatoi.html';
+    });
+
+    document.addEventListener('DOMContentLoaded', initPage);
+  </script>
+</body>
+</html>

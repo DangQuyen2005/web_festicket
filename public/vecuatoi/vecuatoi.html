@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vé của tôi - FESTICKET</title>
+  <link rel="stylesheet" href="/shared/styles.css">
+  <style>
+    .status-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 18px 0 22px;
+    }
+    .order-card {
+      display: grid;
+      grid-template-columns: 180px 1fr auto;
+      gap: 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+    .order-thumb {
+      width: 180px;
+      height: 105px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #0b1016;
+    }
+    .order-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .qr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      max-height: 65vh;
+      overflow-y: auto;
+    }
+    .qr-ticket-card {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      border: 1px solid #e2e8f0;
+    }
+    @media (max-width: 720px) {
+      .order-card {
+        grid-template-columns: 1fr;
+      }
+      .order-thumb {
+        width: 100%;
+        height: 160px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-header"></div>
+
+  <main class="container" style="padding-top:24px;">
+    <h1 style="margin:0 0 6px;font-size:26px;">Vé của tôi</h1>
+    <p style="margin:0;color:var(--text-muted);font-size:14px;">Theo dõi lịch sử đặt vé và mở mã QR check-in cho các đơn hàng đã thanh toán.</p>
+
+    <div id="login-required-box" class="card" style="display:none;margin-top:24px;text-align:center;padding:42px;">
+      <p style="margin-top:0;font-size:16px;">Vui lòng đăng nhập để xem lịch sử đặt vé và mã QR của bạn.</p>
+      <button type="button" class="btn btn-primary" onclick="window.Festicket.openAuthModal('login')">Đăng nhập ngay</button>
+    </div>
+
+    <div id="orders-section" style="display:none;">
+      <div class="status-tabs" id="status-tabs">
+        <button class="ft-cat-pill active" data-status="all">Tất cả</button>
+        <button class="ft-cat-pill" data-status="DaThanhToan">Đã thanh toán</button>
+        <button class="ft-cat-pill" data-status="ChoThanhToan">Chờ thanh toán</button>
+        <button class="ft-cat-pill" data-status="HoanThanh">Hoàn thành</button>
+        <button class="ft-cat-pill" data-status="Huy">Đã hủy</button>
+      </div>
+
+      <div id="orders-list"></div>
+      <div id="orders-empty" class="card" style="display:none;text-align:center;padding:40px;color:var(--text-muted);">
+        Bạn chưa có đơn hàng nào ở trạng thái này.
+      </div>
+    </div>
+  </main>
+
+  <!-- QR Popup Modal (CN-12) -->
+  <div id="qr-modal" class="ft-modal-backdrop">
+    <div class="ft-modal" style="max-width:680px;">
+      <div class="ft-modal-header">
+        <div>
+          <h3 style="margin:0;font-size:17px;">Vé điện tử &amp; Mã QR Check-in</h3>
+          <div id="qr-modal-sub" style="font-size:12.5px;color:var(--text-muted);"></div>
+        </div>
+        <button type="button" class="ft-modal-close" id="qr-modal-close">&times;</button>
+      </div>
+      <div class="ft-modal-body">
+        <div id="qr-tickets-grid" class="qr-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-footer"></div>
+
+  <script src="/shared/header.js"></script>
+  <script>
+    let activeStatus = 'all';
+
+    function statusBadge(status) {
+      const map = {
+        DaThanhToan: ['Đã thanh toán', 'badge-success'],
+        HoanThanh: ['Hoàn thành', 'badge-info'],
+        ChoThanhToan: ['Chờ thanh toán / duyệt', 'badge-warning'],
+        Huy: ['Đã hủy', 'badge-danger']
+      };
+      const [label, cls] = map[status] || [status, 'badge-muted'];
+      return `<span class="badge ${cls}">${label}</span>`;
+    }
+
+    async function loadOrders() {
+      const user = window.Festicket.getCurrentUser();
+      if (!user) {
+        document.getElementById('login-required-box').style.display = 'block';
+        document.getElementById('orders-section').style.display = 'none';
+        return;
+      }
+      document.getElementById('login-required-box').style.display = 'none';
+      document.getElementById('orders-section').style.display = 'block';
+
+      const qs = activeStatus !== 'all' ? `?status=${encodeURIComponent(activeStatus)}` : '';
+      const res = await fetch(`/api/users/${user.id}/orders${qs}`);
+      const orders = await res.json();
+
+      const listEl = document.getElementById('orders-list');
+      const emptyEl = document.getElementById('orders-empty');
+      listEl.innerHTML = '';
+
+      if (!orders.length) {
+        emptyEl.style.display = 'block';
+        return;
+      }
+      emptyEl.style.display = 'none';
+
+      orders.forEach((o) => {
+        const canViewQr = o.TrangThai === 'DaThanhToan' || o.TrangThai === 'HoanThanh';
+        const card = document.createElement('div');
+        card.className = 'order-card';
+        card.innerHTML = `
+          <div class="order-thumb">
+            <img src="${window.Festicket.escapeHtml(o.Poster || '/trangchu/images/event-1.svg')}" alt="">
+          </div>
+          <div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+              <strong style="font-size:16px;">${window.Festicket.escapeHtml(o.TenChuongTrinh || 'Sự kiện Festicket')}</strong>
+              ${statusBadge(o.TrangThai)}
+            </div>
+            <div style="font-size:13px;color:var(--text-muted);display:flex;flex-direction:column;gap:3px;">
+              <span>🧾 Mã đơn: <strong style="color:var(--text-soft);">${window.Festicket.escapeHtml(o.MaDonHangCode)}</strong> • Số vé: <strong>${o.TongSoVe}</strong></span>
+              <span>📅 ${window.Festicket.formatDateTime(o.NgayGioBatDau)} • 📍 ${window.Festicket.escapeHtml(o.DiaDiem || '')}</span>
+              <span>💳 ${window.Festicket.escapeHtml(o.TenPhuongThuc || 'Chưa chọn phương thức')}</span>
+            </div>
+          </div>
+          <div style="text-align:right;display:flex;flex-direction:column;gap:10px;align-items:flex-end;">
+            <div style="font-size:18px;font-weight:800;color:var(--primary);">${window.Festicket.formatCurrency(o.TongTien)}</div>
+            ${canViewQr
+              ? `<button type="button" class="btn btn-primary btn-sm view-qr-btn" data-code="${window.Festicket.escapeHtml(o.MaDonHangCode)}">Xem vé / QR</button>`
+              : `<span style="font-size:12px;color:var(--text-muted);">QR mở khóa sau khi thanh toán</span>`
+            }
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    async function openQrModal(orderCode) {
+      const res = await fetch(`/api/orders/${encodeURIComponent(orderCode)}/tickets`);
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.message || 'Không thể tải vé QR.');
+        return;
+      }
+
+      document.getElementById('qr-modal-sub').textContent = `Đơn hàng ${data.order.MaDonHangCode} • ${data.tickets.length} vé điện tử`;
+      const grid = document.getElementById('qr-tickets-grid');
+      grid.innerHTML = data.tickets.map((t, idx) => `
+        <div class="qr-ticket-card">
+          <div style="font-size:12px;font-weight:700;color:#16a34a;margin-bottom:4px;">VÉ #${idx + 1} • ${window.Festicket.escapeHtml(t.TenLoaiCho)}</div>
+          <div style="font-size:13px;font-weight:700;margin-bottom:10px;">${window.Festicket.escapeHtml(t.TenChuongTrinh)}</div>
+          <img src="${t.qrDataUrl}" alt="QR Code" style="width:170px;height:170px;margin:0 auto 10px;">
+          <div style="font-family:monospace;font-size:12px;font-weight:700;background:#f1f5f9;padding:6px 8px;border-radius:6px;word-break:break-all;">
+            ${window.Festicket.escapeHtml(t.MaTokenQR)}
+          </div>
+          <div style="font-size:11.5px;color:#64748b;margin-top:8px;">Trạng thái: ${t.TrangThaiSuDung === 'DaSuDung' ? 'Đã sử dụng' : 'Chưa sử dụng'}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('qr-modal').classList.add('open');
+    }
+
+    document.getElementById('status-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.ft-cat-pill');
+      if (!btn) return;
+      document.querySelectorAll('#status-tabs .ft-cat-pill').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeStatus = btn.dataset.status;
+      loadOrders();
+    });
+
+    document.getElementById('orders-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('.view-qr-btn');
+      if (!btn) return;
+      openQrModal(btn.dataset.code);
+    });
+
+    document.getElementById('qr-modal-close').addEventListener('click', () => {
+      document.getElementById('qr-modal').classList.remove('open');
+    });
+
+    document.addEventListener('DOMContentLoaded', loadOrders);
+  </script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chọn vé - FESTICKET</title>
+  <link rel="stylesheet" href="/shared/styles.css">
+  <style>
+    .booking-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 24px;
+      margin-top: 24px;
+      align-items: start;
+    }
+    .qty-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-body);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 4px;
+    }
+    .qty-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: none;
+      background: var(--bg-elevated);
+      color: #fff;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .qty-btn:hover {
+      background: var(--primary);
+      color: #052e16;
+    }
+    .qty-val {
+      min-width: 24px;
+      text-align: center;
+      font-weight: 700;
+    }
+    .ticket-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 860px) {
+      .booking-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-header"></div>
+
+  <main class="container">
+    <div style="margin-top:20px;">
+      <a id="back-link" href="/trangchu/trangchu1.html" style="color:var(--primary);font-size:14px;font-weight:600;">&larr; Quay lại thông tin sự kiện</a>
+    </div>
+
+    <div class="booking-grid">
+      <div class="card">
+        <h1 style="margin:0 0 6px;font-size:22px;">Chọn hạng vé</h1>
+        <p id="ev-subtitle" style="margin:0 0 20px;color:var(--text-muted);font-size:14px;"></p>
+        <div id="ticket-tier-list"></div>
+      </div>
+
+      <aside class="card" style="position:sticky;top:92px;">
+        <h2 style="margin:0 0 12px;font-size:18px;" id="summary-event-title">Tóm tắt đơn hàng</h2>
+        <div id="summary-event-meta" style="font-size:13px;color:var(--text-muted);margin-bottom:16px;"></div>
+        <div id="summary-items" style="border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:12px 0;margin-bottom:14px;min-height:60px;">
+          <span style="color:var(--text-muted);font-size:13.5px;">Chưa chọn vé nào</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:14px;">
+          <span>Tổng số lượng:</span>
+          <strong id="summary-qty">0 vé</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+          <span>Tổng thành tiền:</span>
+          <strong id="summary-total" style="font-size:22px;color:var(--primary);">0 đ</strong>
+        </div>
+        <button type="button" id="continue-btn" class="btn btn-primary" style="width:100%;padding:12px;" disabled>Tiếp tục thanh toán</button>
+      </aside>
+    </div>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="/shared/header.js"></script>
+  <script src="/chonve/chonve.js"></script>
+</body>
+</html>

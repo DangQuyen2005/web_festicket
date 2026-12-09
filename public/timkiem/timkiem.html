@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tìm kiếm sự kiện - FESTICKET</title>
+  <link rel="stylesheet" href="/shared/styles.css">
+  <style>
+    .filter-panel {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      align-items: end;
+      margin: 24px 0;
+    }
+    .result-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      color: var(--text-soft);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div id="app-header"></div>
+
+  <main class="container" style="padding-top:24px;">
+    <h1 style="margin:0 0 8px;font-size:26px;">Tìm kiếm &amp; Lọc sự kiện</h1>
+    <p style="margin:0;color:var(--text-muted);font-size:14px;">Hỗ trợ tìm kiếm tiếng Việt không dấu theo tên chương trình, địa điểm, mô tả và danh mục.</p>
+
+    <form id="search-filter-form" class="card filter-panel">
+      <div class="form-group" style="margin:0;">
+        <label>Từ khóa</label>
+        <input type="text" id="f-keyword" class="form-control" placeholder="VD: dem nhac, sai gon, AI...">
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label>Danh mục</label>
+        <select id="f-category" class="form-control">
+          <option value="">Tất cả</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label>Địa điểm</label>
+        <select id="f-location" class="form-control">
+          <option value="Toàn quốc">Toàn quốc</option>
+          <option value="Hồ Chí Minh">Hồ Chí Minh</option>
+          <option value="Hà Nội">Hà Nội</option>
+          <option value="Đà Nẵng">Đà Nẵng</option>
+          <option value="Đà Lạt">Đà Lạt</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label>Từ ngày</label>
+        <input type="date" id="f-date-from" class="form-control">
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label>Đến ngày</label>
+        <input type="date" id="f-date-to" class="form-control">
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="submit" class="btn btn-primary" style="flex:1;">Lọc kết quả</button>
+        <button type="button" id="f-reset" class="btn btn-secondary">Đặt lại</button>
+      </div>
+    </form>
+
+    <div class="result-meta">
+      <span id="result-count">Đang tải...</span>
+    </div>
+
+    <div id="search-results" class="events-grid"></div>
+    <div id="search-empty" class="card" style="display:none;text-align:center;padding:42px;color:var(--text-muted);">
+      Không tìm thấy sự kiện nào khớp với tiêu chí lọc của bạn.
+    </div>
+  </main>
+
+  <div id="app-footer"></div>
+
+  <script src="/shared/header.js"></script>
+  <script>
+    async function initFilters() {
+      const res = await fetch('/api/categories');
+      const cats = await res.json();
+      const sel = document.getElementById('f-category');
+      cats.forEach((c) => {
+        const opt = document.createElement('option');
+        opt.value = c.MaLoai;
+        opt.textContent = c.TenLoai;
+        sel.appendChild(opt);
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('keyword')) document.getElementById('f-keyword').value = params.get('keyword');
+      if (params.get('category')) sel.value = params.get('category');
+      if (params.get('location')) document.getElementById('f-location').value = params.get('location');
+      if (params.get('dateFrom')) document.getElementById('f-date-from').value = params.get('dateFrom');
+      if (params.get('dateTo')) document.getElementById('f-date-to').value = params.get('dateTo');
+
+      await runSearch();
+    }
+
+    async function runSearch() {
+      const qs = new URLSearchParams();
+      const keyword = document.getElementById('f-keyword').value.trim();
+      const category = document.getElementById('f-category').value;
+      const location = document.getElementById('f-location').value;
+      const dateFrom = document.getElementById('f-date-from').value;
+      const dateTo = document.getElementById('f-date-to').value;
+
+      if (keyword) qs.set('keyword', keyword);
+      if (category) qs.set('category', category);
+      if (location) qs.set('location', location);
+      if (dateFrom) qs.set('dateFrom', dateFrom);
+      if (dateTo) qs.set('dateTo', dateTo);
+
+      const res = await fetch('/api/events?' + qs.toString());
+      const events = await res.json();
+
+      const grid = document.getElementById('search-results');
+      const empty = document.getElementById('search-empty');
+      const countEl = document.getElementById('result-count');
+
+      grid.innerHTML = '';
+      countEl.textContent = `Tìm thấy ${events.length} sự kiện phù hợp`;
+
+      if (!events.length) {
+        empty.style.display = 'block';
+        return;
+      }
+      empty.style.display = 'none';
+
+      events.forEach((ev) => {
+        const card = document.createElement('a');
+        card.className = 'event-card';
+        card.href = `/chuongtrinh/chuongtrinh.html?id=${ev.MaChuongTrinh}`;
+        card.innerHTML = `
+          <div class="event-card-img">
+            <img src="${window.Festicket.escapeHtml(ev.Poster || '/trangchu/images/event-1.svg')}" alt="${window.Festicket.escapeHtml(ev.TenChuongTrinh)}">
+            <span class="event-card-cat">${window.Festicket.escapeHtml(ev.TenLoai || 'Sự kiện')}</span>
+          </div>
+          <div class="event-card-body">
+            <div class="event-card-title">${window.Festicket.escapeHtml(ev.TenChuongTrinh)}</div>
+            <div class="event-card-meta">
+              <span>📅 ${window.Festicket.formatDateTime(ev.NgayGioBatDau)}</span>
+              <span>📍 ${window.Festicket.escapeHtml(ev.DiaDiem)}</span>
+            </div>
+            <div class="event-card-footer">
+              <span class="event-price">Từ ${window.Festicket.formatCurrency(ev.GiaKhoiDiem || 0)}</span>
+              <span class="btn btn-primary btn-sm">Xem chi tiết</span>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    document.getElementById('search-filter-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runSearch();
+    });
+
+    document.getElementById('f-reset').addEventListener('click', () => {
+      document.getElementById('f-keyword').value = '';
+      document.getElementById('f-category').value = '';
+      document.getElementById('f-location').value = 'Toàn quốc';
+      document.getElementById('f-date-from').value = '';
+      document.getElementById('f-date-to').value = '';
+      runSearch();
+    });
+
+    document.addEventListener('DOMContentLoaded', initFilters);
+  </script>
+</body>
+</html>
