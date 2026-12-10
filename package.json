@@ -4,7 +4,9 @@
   "description": "FESTICKET - Hệ thống Đặt vé sự kiện và Quản lý chương trình trực tuyến",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test tests/whitebox.test.js",
+    "test:coverage": "node --test --experimental-test-coverage tests/whitebox.test.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

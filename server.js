@@ -1487,6 +1487,16 @@ app.get('/api/admin/tickets/:orderId', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`FESTICKET server running at http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`FESTICKET server running at http://localhost:${PORT}`);
+  });
+}
+
+module.exports = {
+  app,
+  isValidEmail,
+  saveBase64Image,
+  slugify,
+  runTransaction
+};

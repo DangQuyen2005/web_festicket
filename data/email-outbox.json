@@ -1,6 +1,54 @@
 [
   {
     "type": "PAYMENT_SUCCESS",
+    "to": "wb_user@festicket.vn",
+    "subject": "[FESTICKET] Xác nhận thanh toán thành công đơn hàng ORD46070444",
+    "orderCode": "ORD46070444",
+    "previewText": "Đơn ORD46070444 đã được duyệt thanh toán (1.300.000 đ)",
+    "sentAt": "2026-12-10T05:58:54.212Z"
+  },
+  {
+    "type": "OTP",
+    "to": "wb_user@festicket.vn",
+    "subject": "[FESTICKET] Mã OTP đặt lại mật khẩu của bạn",
+    "otpCode": "351916",
+    "previewText": "Mã OTP: 351916",
+    "sentAt": "2026-12-10T05:58:53.861Z"
+  },
+  {
+    "type": "PAYMENT_SUCCESS",
+    "to": "wb_user@festicket.vn",
+    "subject": "[FESTICKET] Xác nhận thanh toán thành công đơn hàng ORD76991231",
+    "orderCode": "ORD76991231",
+    "previewText": "Đơn ORD76991231 đã được duyệt thanh toán (1.300.000 đ)",
+    "sentAt": "2026-12-10T05:58:38.277Z"
+  },
+  {
+    "type": "OTP",
+    "to": "wb_user@festicket.vn",
+    "subject": "[FESTICKET] Mã OTP đặt lại mật khẩu của bạn",
+    "otpCode": "631040",
+    "previewText": "Mã OTP: 631040",
+    "sentAt": "2026-12-10T05:58:38.070Z"
+  },
+  {
+    "type": "PAYMENT_SUCCESS",
+    "to": "wb_user@festicket.vn",
+    "subject": "[FESTICKET] Xác nhận thanh toán thành công đơn hàng ORD69991750",
+    "orderCode": "ORD69991750",
+    "previewText": "Đơn ORD69991750 đã được duyệt thanh toán (1.300.000 đ)",
+    "sentAt": "2026-12-10T05:51:53.827Z"
+  },
+  {
+    "type": "OTP",
+    "to": "wb_user@festicket.vn",
+    "subject": "[FESTICKET] Mã OTP đặt lại mật khẩu của bạn",
+    "otpCode": "211058",
+    "previewText": "Mã OTP: 211058",
+    "sentAt": "2026-12-10T05:51:53.097Z"
+  },
+  {
+    "type": "PAYMENT_SUCCESS",
     "to": "newuser@festicket.vn",
     "subject": "[FESTICKET] Xác nhận thanh toán thành công đơn hàng ORD83035959",
     "orderCode": "ORD83035959",
